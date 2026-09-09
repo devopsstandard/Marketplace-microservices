@@ -73,7 +73,11 @@ jobs:
           echo "==> Running Terraform ${ACTION} for environment: ${ENV_NAME}"
           cd terraform/environments/${ENV_NAME}
 
-          terraform init -input=false
+          STATE_BUCKET="${GCP_PROJECT}-tfstate"
+          echo "==> Ensuring GCS state bucket gs://${STATE_BUCKET} exists..."
+          gcloud storage buckets create "gs://${STATE_BUCKET}" --project="${GCP_PROJECT}" --location="${GCP_REGION}" --uniform-bucket-level-access 2>/dev/null || true
+
+          terraform init -backend-config="bucket=${STATE_BUCKET}" -reconfigure -input=false
 
           VAR_FLAGS="-var=project_id=${GCP_PROJECT} -var=region=${GCP_REGION} -var=github_repo=${GITHUB_REPOSITORY}"
 

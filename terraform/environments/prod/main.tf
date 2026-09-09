@@ -16,10 +16,9 @@ terraform {
     }
   }
 
-  # Backend can be configured dynamically via CI (-backend-config) or uncommented:
-  # backend "gcs" {
-  #   prefix = "terraform/state/prod"
-  # }
+  backend "gcs" {
+    prefix = "terraform/state/prod"
+  }
 }
 
 provider "google" {
