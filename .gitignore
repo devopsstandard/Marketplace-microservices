@@ -1,9 +1,10 @@
-﻿# Compiled binaries, logs, databases
+# Compiled binaries, logs, databases
 *.7z
 *.dmg
 *.gz
 *.iso
 *.jar
+!gradle-wrapper.jar
 *.rar
 *.tar
 *.zip
