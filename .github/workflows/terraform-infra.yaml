@@ -96,6 +96,17 @@ jobs:
             kubectl delete secret -n argocd -l owner=helm,status=failed 2>/dev/null || true
             echo "==> Triggering TERRAFORM APPLY..."
             terraform apply -input=false -auto-approve $VAR_FLAGS
+
+            echo "==> Bootstrapping GitOps & Applications on GKE..."
+            gcloud container clusters get-credentials ${GKE_CLUSTER} --zone=${GCP_REGION}-a --project=${GCP_PROJECT}
+            cd ../../
+            echo "==> Deploying Headlamp Dashboard..."
+            kubectl apply -f k8s/headlamp/headlamp.yaml
+            echo "==> Deploying Argo CD Ingress..."
+            kubectl apply -f k8s/argocd-ingress/argocd-ingress.yaml
+            echo "==> Bootstrapping Argo CD Root App (App of Apps)..."
+            kubectl apply -f gitops/argocd-apps/app-of-apps.yaml
+            echo "==> GitOps bootstrap complete! Argo CD is now actively deploying all microservices."
           else
             echo "==> Triggering TERRAFORM PLAN (Dry Run)..."
             terraform plan -input=false $VAR_FLAGS

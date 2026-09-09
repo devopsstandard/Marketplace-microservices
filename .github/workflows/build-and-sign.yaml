@@ -65,11 +65,12 @@ jobs:
             {"service":"shoppingassistantservice","context":"src/shoppingassistantservice","dockerfile":"src/shoppingassistantservice/Dockerfile"}
           ]'
           
+          SERVICES_COMPACT=$(echo "$SERVICES_ALL" | jq -c .)
           if [ "$SELECTED" != "all" ]; then
-            FILTERED=$(echo $SERVICES_ALL | jq -c "[.[] | select(.service == \"$SELECTED\")]")
+            FILTERED=$(echo "$SERVICES_COMPACT" | jq -c "[.[] | select(.service == \"$SELECTED\")]")
             echo "matrix=$FILTERED" >> $GITHUB_OUTPUT
           else
-            echo "matrix=$SERVICES_ALL" >> $GITHUB_OUTPUT
+            echo "matrix=$SERVICES_COMPACT" >> $GITHUB_OUTPUT
           fi
 
   build-scan-sign:
