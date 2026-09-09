@@ -9,7 +9,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/devopsstandard/Marketplace-microservices.git
-    targetRevision: HEAD
+    targetRevision: dev
     path: gitops/argocd-apps
     directory:
       exclude: 'app-of-apps.yaml'
