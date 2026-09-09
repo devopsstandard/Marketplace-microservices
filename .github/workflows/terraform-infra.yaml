@@ -91,6 +91,9 @@ jobs:
             echo "==> Triggering TERRAFORM DESTROY..."
             terraform destroy -input=false -auto-approve $VAR_FLAGS
           elif [ "$ACTION" == "apply" ]; then
+            echo "==> Clearing any stale failed Helm release secrets in cluster..."
+            gcloud container clusters get-credentials ${GKE_CLUSTER} --zone=${GCP_REGION}-a --project=${GCP_PROJECT} 2>/dev/null || true
+            kubectl delete secret -n argocd -l owner=helm,status=failed 2>/dev/null || true
             echo "==> Triggering TERRAFORM APPLY..."
             terraform apply -input=false -auto-approve $VAR_FLAGS
           else

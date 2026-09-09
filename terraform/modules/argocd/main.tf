@@ -20,6 +20,7 @@ resource "helm_release" "argocd" {
   create_namespace = true
   cleanup_on_fail  = true
   force_update     = true
+  replace          = true
 
   set {
     name  = "server.service.type"
