@@ -18,6 +18,8 @@ resource "helm_release" "argocd" {
   version          = var.chart_version
   namespace        = "argocd"
   create_namespace = true
+  cleanup_on_fail  = true
+  force_update     = true
 
   set {
     name  = "server.service.type"
