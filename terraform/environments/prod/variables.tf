@@ -1,0 +1,36 @@
+variable "project_id" {
+  type        = string
+  description = "The GCP Project ID"
+}
+
+variable "region" {
+  type        = string
+  description = "GCP Region"
+  default     = "us-central1"
+}
+
+variable "github_repo" {
+  type        = string
+  description = "GitHub repository authorized for CI/CD WIF (format: owner/repo)"
+  default     = ""
+}
+
+variable "enable_slack_notifications" {
+  type        = bool
+  description = "Enable Argo CD Slack notifications controller"
+  default     = false
+}
+
+variable "slack_token" {
+  type        = string
+  description = "Slack Bot OAuth token (xoxb-...) for Argo CD Notifications"
+  default     = ""
+  sensitive   = true
+}
+
+variable "slack_channel" {
+  type        = string
+  description = "Default Slack channel for Argo CD notifications"
+  default     = "devops-alerts"
+}
+

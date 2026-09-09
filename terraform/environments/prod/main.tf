@@ -1,0 +1,99 @@
+terraform {
+  required_version = ">= 1.5.0"
+
+  required_providers {
+    google = {
+      source  = "hashicorp/google"
+      version = ">= 5.0"
+    }
+    helm = {
+      source  = "hashicorp/helm"
+      version = ">= 2.12.0"
+    }
+    kubernetes = {
+      source  = "hashicorp/kubernetes"
+      version = ">= 2.26.0"
+    }
+  }
+
+  # Backend can be configured dynamically via CI (-backend-config) or uncommented:
+  # backend "gcs" {
+  #   prefix = "terraform/state/prod"
+  # }
+}
+
+provider "google" {
+  project = var.project_id
+  region  = var.region
+}
+
+data "google_client_config" "default" {}
+
+provider "kubernetes" {
+  host                   = "https://${module.gke.cluster_endpoint}"
+  token                  = data.google_client_config.default.access_token
+  cluster_ca_certificate = base64decode(module.gke.ca_certificate)
+}
+
+provider "helm" {
+  kubernetes {
+    host                   = "https://${module.gke.cluster_endpoint}"
+    token                  = data.google_client_config.default.access_token
+    cluster_ca_certificate = base64decode(module.gke.ca_certificate)
+  }
+}
+
+# 1. Custom VPC Network with Secondary Ranges for Pods and Services
+module "vpc" {
+  source        = "../../modules/vpc"
+  project_id    = var.project_id
+  region        = var.region
+  environment   = "prod"
+  subnet_cidr   = "10.10.0.0/20"
+  pods_cidr     = "10.32.0.0/14"
+  services_cidr = "10.40.0.0/20"
+}
+
+# 2. VPC-Native GKE Cluster (Prod: Regional HA Cluster across multiple zones)
+module "gke" {
+  source                        = "../../modules/gke"
+  project_id                    = var.project_id
+  region                        = var.region
+  environment                   = "prod"
+  is_regional                   = true
+  enable_spot_pool              = false
+  network_id                    = module.vpc.network_id
+  subnet_id                     = module.vpc.subnet_id
+  pods_secondary_range_name     = module.vpc.pods_secondary_range_name
+  services_secondary_range_name = module.vpc.services_secondary_range_name
+  ondemand_machine_type         = "e2-standard-4"
+}
+
+# 3. Artifact Registry for Container Images
+module "artifact_registry" {
+  source      = "../../modules/artifact-registry"
+  project_id  = var.project_id
+  region      = var.region
+  environment = "prod"
+}
+
+# 4. Workload Identity Federation for GitHub Actions
+module "wif" {
+  source      = "../../modules/wif"
+  project_id  = var.project_id
+  environment = "prod"
+  github_repo = var.github_repo
+}
+
+# 5. Argo CD GitOps Engine Deployment (Prod: HA Replicas, LoadBalancer)
+module "argocd" {
+  source                     = "../../modules/argocd"
+  environment                = "prod"
+  server_service_type        = "LoadBalancer"
+  ha_mode                    = true
+  enable_slack_notifications = var.enable_slack_notifications
+  slack_token                = var.slack_token
+  slack_channel              = var.slack_channel
+
+  depends_on = [module.gke]
+}

@@ -1,0 +1,85 @@
+﻿name: Terraform Infrastructure Pipeline
+
+on:
+  push:
+    branches: [ main, dev ]
+    paths:
+      - 'terraform/**'
+      - '.github/workflows/terraform-infra.yaml'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Terraform Action to perform'
+        required: true
+        default: 'apply'
+        type: choice
+        options:
+          - apply
+          - destroy
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  GCP_REGION: us-central1
+
+jobs:
+  terraform-run:
+    name: Terraform Provisioning
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure Dynamic Environment Context
+        run: |
+          PROJ_ID="${{ secrets.GCP_PROJECT_ID }}"
+          if [ -z "$PROJ_ID" ]; then
+            echo "::error::Secret GCP_PROJECT_ID is not configured in GitHub Repository Secrets!"
+            exit 1
+          fi
+          echo "GCP_PROJECT=${PROJ_ID}" >> $GITHUB_ENV
+
+          PROJ_NUM="${{ secrets.GCP_PROJECT_NUMBER }}"
+          echo "GCP_PROJECT_NUMBER=${PROJ_NUM}" >> $GITHUB_ENV
+
+          ENV_NAME="${{ github.ref_name == 'main' && 'prod' || 'dev' }}"
+          echo "ENV_NAME=${ENV_NAME}" >> $GITHUB_ENV
+          echo "GKE_CLUSTER=boutique-gke-cluster-${ENV_NAME}" >> $GITHUB_ENV
+          
+          if [ -n "$PROJ_NUM" ]; then
+            echo "WIF_PROVIDER=projects/${PROJ_NUM}/locations/global/workloadIdentityPools/github-actions-pool-${ENV_NAME}/providers/github-actions-provider" >> $GITHUB_ENV
+            echo "WIF_SERVICE_ACCOUNT=boutique-cicd-sa-${ENV_NAME}@${PROJ_ID}.iam.gserviceaccount.com" >> $GITHUB_ENV
+          fi
+
+      - name: Authenticate to GCP (WIF with SA Key Bootstrap Fallback)
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          workload_identity_provider: ${{ secrets.GCP_SA_KEY == '' && env.WIF_PROVIDER || '' }}
+          service_account: ${{ secrets.GCP_SA_KEY == '' && env.WIF_SERVICE_ACCOUNT || '' }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.5.7
+
+      - name: Terraform Init & Apply/Destroy
+        run: |
+          ACTION="${{ github.event.inputs.action || 'apply' }}"
+          echo "==> Running Terraform ${ACTION} for environment: ${ENV_NAME}"
+          cd terraform/environments/${ENV_NAME}
+
+          terraform init -input=false
+
+          VAR_FLAGS="-var=project_id=${GCP_PROJECT} -var=region=${GCP_REGION} -var=github_repo=${GITHUB_REPOSITORY}"
+
+          if [ "$ACTION" == "destroy" ]; then
+            echo "==> Triggering TERRAFORM DESTROY..."
+            terraform destroy -input=false -auto-approve $VAR_FLAGS
+          else
+            echo "==> Triggering TERRAFORM APPLY..."
+            terraform apply -input=false -auto-approve $VAR_FLAGS
+          fi
