@@ -83,17 +83,25 @@ module "wif" {
   project_id  = var.project_id
   environment = "prod"
   github_repo = var.github_repo
+  create_wif  = var.create_wif
 }
 
-# 5. Argo CD GitOps Engine Deployment (Prod: HA Replicas, LoadBalancer)
+# 5. Argo CD GitOps Engine Deployment (Prod: HA Replicas, ClusterIP for Ingress)
 module "argocd" {
   source                     = "../../modules/argocd"
   environment                = "prod"
-  server_service_type        = "LoadBalancer"
+  server_service_type        = "ClusterIP"
   ha_mode                    = true
   enable_slack_notifications = var.enable_slack_notifications
   slack_token                = var.slack_token
   slack_channel              = var.slack_channel
 
   depends_on = [module.gke]
+}
+
+# 6. Reserved Global Static IP for Ingress and DNS (*.devopsstandard.name.ng)
+resource "google_compute_global_address" "ingress_ip" {
+  name        = "boutique-ingress-ip-prod"
+  description = "Static IP for Prod Ingress (*.devopsstandard.name.ng)"
+  project     = var.project_id
 }

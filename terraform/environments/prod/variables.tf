@@ -34,3 +34,16 @@ variable "slack_channel" {
   default     = "devops-alerts"
 }
 
+variable "create_wif" {
+  type        = bool
+  description = "Whether Terraform should manage WIF resources (false if pre-created for GitHub Actions bootstrapping)"
+  default     = false
+}
+
+variable "domain_name" {
+  type        = string
+  description = "Base domain name for application services"
+  default     = "devopsstandard.name.ng"
+}
+
+

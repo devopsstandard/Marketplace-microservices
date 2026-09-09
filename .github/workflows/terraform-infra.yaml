@@ -1,4 +1,4 @@
-﻿name: Terraform Infrastructure Pipeline
+name: Terraform Infrastructure Pipeline
 
 on:
   push:
@@ -11,9 +11,10 @@ on:
       action:
         description: 'Terraform Action to perform'
         required: true
-        default: 'apply'
+        default: 'plan'
         type: choice
         options:
+          - plan
           - apply
           - destroy
 
@@ -66,9 +67,9 @@ jobs:
         with:
           terraform_version: 1.5.7
 
-      - name: Terraform Init & Apply/Destroy
+      - name: Terraform Init & Run
         run: |
-          ACTION="${{ github.event.inputs.action || 'apply' }}"
+          ACTION="${{ github.event.inputs.action || 'plan' }}"
           echo "==> Running Terraform ${ACTION} for environment: ${ENV_NAME}"
           cd terraform/environments/${ENV_NAME}
 
@@ -79,7 +80,11 @@ jobs:
           if [ "$ACTION" == "destroy" ]; then
             echo "==> Triggering TERRAFORM DESTROY..."
             terraform destroy -input=false -auto-approve $VAR_FLAGS
-          else
+          elif [ "$ACTION" == "apply" ]; then
             echo "==> Triggering TERRAFORM APPLY..."
             terraform apply -input=false -auto-approve $VAR_FLAGS
+          else
+            echo "==> Triggering TERRAFORM PLAN (Dry Run)..."
+            terraform plan -input=false $VAR_FLAGS
           fi
+

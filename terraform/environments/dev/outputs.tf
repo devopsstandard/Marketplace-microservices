@@ -27,3 +27,18 @@ output "argocd_namespace" {
   value       = module.argocd.namespace
   description = "Argo CD Namespace in Dev Cluster"
 }
+
+output "ingress_static_ip" {
+  value       = google_compute_global_address.ingress_ip.address
+  description = "Reserved Global Static IP to configure in DNS A-records for *.devopsstandard.name.ng"
+}
+
+output "domain_urls" {
+  value = {
+    marketplace = "https://dev.${var.domain_name}"
+    argocd      = "https://argocd.${var.domain_name}"
+    headlamp    = "https://headlamp.${var.domain_name}"
+  }
+  description = "Configured Domain endpoints for Dev environment"
+}
+
