@@ -77,6 +77,12 @@ jobs:
           echo "==> Ensuring GCS state bucket gs://${STATE_BUCKET} exists..."
           gcloud storage buckets create "gs://${STATE_BUCKET}" --project="${GCP_PROJECT}" --location="${GCP_REGION}" --uniform-bucket-level-access 2>/dev/null || true
 
+          if [ -f "imports.tf" ]; then
+            echo "==> Configuring declarative import IDs for ${GCP_PROJECT}..."
+            sed -i "s/__PROJECT_ID__/${GCP_PROJECT}/g" imports.tf
+            sed -i "s/__REGION__/${GCP_REGION}/g" imports.tf
+          fi
+
           terraform init -backend-config="bucket=${STATE_BUCKET}" -reconfigure -input=false
 
           VAR_FLAGS="-var=project_id=${GCP_PROJECT} -var=region=${GCP_REGION} -var=github_repo=${GITHUB_REPOSITORY}"
