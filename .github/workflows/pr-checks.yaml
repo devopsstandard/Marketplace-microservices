@@ -3,6 +3,8 @@ name: PR Validation & Supply-Chain Checks
 on:
   pull_request:
     branches: [ main, dev ]
+  push:
+    branches: [ dev ]
   workflow_dispatch:
 
 permissions:
@@ -80,3 +82,30 @@ jobs:
 
       - name: Build Kustomize Prod Overlay
         run: kubectl kustomize k8s/overlays/prod > /dev/null
+
+  sonarqube-sast:
+    name: SonarQube SAST & Quality Gate (SonarCloud)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check SonarCloud Token Configuration
+        id: check-token
+        run: |
+          if [ -z "${{ secrets.SONAR_TOKEN }}" ]; then
+            echo "::warning::SONAR_TOKEN is not configured in GitHub Secrets. Skipping SonarCloud scan. Add SONAR_TOKEN to GitHub Secrets to enable SAST code analysis."
+            echo "configured=false" >> $GITHUB_OUTPUT
+          else
+            echo "configured=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: SonarCloud Scan
+        if: steps.check-token.outputs.configured == 'true'
+        uses: SonarSource/sonarcloud-github-action@master
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
