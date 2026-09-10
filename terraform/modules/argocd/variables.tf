@@ -39,3 +39,16 @@ variable "slack_channel" {
   description = "Default Slack channel for Argo CD notifications (e.g. devops-alerts)"
   default     = "devops-alerts"
 }
+
+variable "github_repo_url" {
+  type        = string
+  description = "Git repository URL for Argo CD"
+  default     = "https://github.com/devopsstandard/Marketplace-microservices.git"
+}
+
+variable "github_pat_token" {
+  type        = string
+  description = "GitHub Personal Access Token for private repository access in Argo CD"
+  default     = ""
+  sensitive   = true
+}

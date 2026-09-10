@@ -30,7 +30,26 @@ output "argocd_namespace" {
 
 output "ingress_static_ip" {
   value       = google_compute_global_address.ingress_ip.address
-  description = "Reserved Global Static IP to configure in DNS A-records for *.devopsstandard.name.ng"
+  description = "Headlamp Ingress Static IP (8.233.9.144)"
+}
+
+output "frontend_static_ip" {
+  value       = google_compute_global_address.frontend_ip.address
+  description = "Boutique Frontend Dev Ingress Static IP (dev.devopsstandard.name.ng)"
+}
+
+output "argocd_static_ip" {
+  value       = google_compute_global_address.argocd_ip.address
+  description = "Argo CD Ingress Static IP (argocd.devopsstandard.name.ng)"
+}
+
+output "static_ips" {
+  value = {
+    headlamp = google_compute_global_address.ingress_ip.address
+    frontend = google_compute_global_address.frontend_ip.address
+    argocd   = google_compute_global_address.argocd_ip.address
+  }
+  description = "All reserved static IPs to configure in DNS A-records"
 }
 
 output "domain_urls" {

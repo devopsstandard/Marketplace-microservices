@@ -92,3 +92,26 @@ resource "helm_release" "argocd" {
     })
   ] : []
 }
+
+resource "kubernetes_secret" "repo_credentials" {
+  count = var.github_pat_token != "" ? 1 : 0
+
+  metadata {
+    name      = "repo-marketplace-microservices"
+    namespace = "argocd"
+    labels = {
+      "argocd.argoproj.io/secret-type" = "repository"
+    }
+  }
+
+  type = "Opaque"
+
+  data = {
+    type     = "git"
+    url      = var.github_repo_url
+    username = "git"
+    password = var.github_pat_token
+  }
+
+  depends_on = [helm_release.argocd]
+}

@@ -95,13 +95,28 @@ module "argocd" {
   enable_slack_notifications = var.enable_slack_notifications
   slack_token                = var.slack_token
   slack_channel              = var.slack_channel
+  github_repo_url            = "https://github.com/${var.github_repo}.git"
+  github_pat_token           = var.github_pat_token
 
   depends_on = [module.gke]
 }
 
-# 6. Reserved Global Static IP for Ingress and DNS (*.devopsstandard.name.ng)
+# 6. Reserved Global Static IPs for Services (*.devopsstandard.name.ng)
 resource "google_compute_global_address" "ingress_ip" {
   name        = "boutique-ingress-ip-dev"
-  description = "Static IP for Dev Ingress (*.devopsstandard.name.ng)"
+  description = "Static IP for Headlamp Ingress (headlamp.devopsstandard.name.ng)"
   project     = var.project_id
 }
+
+resource "google_compute_global_address" "frontend_ip" {
+  name        = "boutique-frontend-ip-dev"
+  description = "Static IP for Boutique Frontend (dev.devopsstandard.name.ng)"
+  project     = var.project_id
+}
+
+resource "google_compute_global_address" "argocd_ip" {
+  name        = "boutique-argocd-ip-dev"
+  description = "Static IP for Argo CD (argocd.devopsstandard.name.ng)"
+  project     = var.project_id
+}
+

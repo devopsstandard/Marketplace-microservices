@@ -86,6 +86,10 @@ jobs:
           terraform init -backend-config="bucket=${STATE_BUCKET}" -reconfigure -input=false
 
           VAR_FLAGS="-var=project_id=${GCP_PROJECT} -var=region=${GCP_REGION} -var=github_repo=${GITHUB_REPOSITORY}"
+          PAT_TOKEN="${{ secrets.ARGOCD_GITHUB_TOKEN || secrets.GH_PAT_TOKEN || secrets.PAT_TOKEN }}"
+          if [ -n "$PAT_TOKEN" ]; then
+            VAR_FLAGS="${VAR_FLAGS} -var=github_pat_token=${PAT_TOKEN}"
+          fi
 
           if [ "$ACTION" == "destroy" ]; then
             echo "==> Triggering TERRAFORM DESTROY..."
@@ -107,7 +111,21 @@ jobs:
 
       - name: Bootstrap GitOps & Ingress on GKE
         if: ${{ (github.event.inputs.action || 'plan') == 'apply' }}
+        env:
+          PAT_TOKEN: ${{ secrets.ARGOCD_GITHUB_TOKEN || secrets.GH_PAT_TOKEN || secrets.PAT_TOKEN }}
         run: |
+          if [ -n "$PAT_TOKEN" ]; then
+            echo "==> Configuring Argo CD private repo secret..."
+            kubectl create secret generic repo-marketplace-microservices \
+              -n argocd \
+              --from-literal=type=git \
+              --from-literal=url="https://github.com/${GITHUB_REPOSITORY}.git" \
+              --from-literal=username="devopsstandard" \
+              --from-literal=password="$PAT_TOKEN" \
+              --dry-run=client -o yaml | kubectl apply -f -
+            kubectl label secret repo-marketplace-microservices -n argocd "argocd.argoproj.io/secret-type=repository" --overwrite
+          fi
+
           echo "==> Deploying Headlamp Dashboard..."
           kubectl apply -f k8s/headlamp/headlamp.yaml
           echo "==> Deploying Argo CD Ingress..."

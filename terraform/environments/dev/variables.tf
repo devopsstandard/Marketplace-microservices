@@ -46,3 +46,10 @@ variable "domain_name" {
   default     = "devopsstandard.name.ng"
 }
 
+variable "github_pat_token" {
+  type        = string
+  description = "GitHub Personal Access Token for Argo CD private repository access"
+  default     = ""
+  sensitive   = true
+}
+
