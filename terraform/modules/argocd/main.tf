@@ -93,7 +93,7 @@ resource "helm_release" "argocd" {
   ] : []
 }
 
-resource "kubernetes_secret" "repo_credentials" {
+resource "kubernetes_secret_v1" "repo_credentials" {
   count = var.github_pat_token != "" ? 1 : 0
 
   metadata {
