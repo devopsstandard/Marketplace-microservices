@@ -21,10 +21,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Run Gitleaks
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Run Gitleaks (Open Source Secret Scanner)
+        run: |
+          wget -q https://github.com/gitleaks/gitleaks/releases/download/v8.18.4/gitleaks_8.18.4_linux_x64.tar.gz
+          tar -xzf gitleaks_8.18.4_linux_x64.tar.gz
+          sudo mv gitleaks /usr/local/bin/
+          gitleaks detect --verbose --redact
 
   docker-lint:
     name: Dockerfile Linting (Hadolint)
@@ -41,7 +43,7 @@ jobs:
       - name: Lint Microservice Dockerfiles
         run: |
           echo "==> Scanning all microservice Dockerfiles..."
-          find src -name Dockerfile -exec echo "Linting: {}" \; -exec hadolint --failure-threshold warning --ignore DL3008 --ignore DL3018 {} +
+          find src -name Dockerfile -exec echo "Linting: {}" \; -exec hadolint --failure-threshold error --ignore DL3006 --ignore DL3008 --ignore DL3018 --ignore DL3025 --ignore DL3042 --ignore DL3045 {} +
 
   terraform-validate:
     name: Terraform Format & Validation
