@@ -1,4 +1,6 @@
-﻿# Online Boutique - Argo CD GitOps Multi-Environment Deployment
+Documentation link: https://fish-glove-229.notion.site/Zero-Trust-Automation-Architecture-Deploying-Chatwoot-n8n-on-GKE-with-Terraform-WIF-3d4045ff12d0806f865ffbc1568a6d8c?pvs=74
+ 
+ # Online Boutique - Argo CD GitOps Multi-Environment Deployment
 
 An enterprise-grade, cloud-native microservices platform running on **Google Kubernetes Engine (GKE)** managed via **Terraform** and continuously reconciled using **Argo CD** across separate `dev` and `prod` environments.
 
